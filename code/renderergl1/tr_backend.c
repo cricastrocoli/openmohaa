@@ -694,6 +694,32 @@ void RB_BeginDrawingView (void) {
 }
 
 /*
+=================
+RB_SetViewWeaponProjection
+
+The view weapon (RF_DEPTHHACK) gets a near clip plane of its own, closer to the eye than the
+world's (r_znear): iron sight mods hold the weapon so close that, at the world's distance,
+its back end is cut away and its inside shows. Only the depth values change, and the weapon
+draws in a depth range of its own, so the world is not affected.
+=================
+*/
+static void RB_SetViewWeaponProjection( qboolean weapon ) {
+	float	m[16];
+	float	n, f;
+
+	Com_Memcpy( m, backEnd.viewParms.projectionMatrix, sizeof( m ) );
+	n = r_znear_viewmodel->value;
+	f = backEnd.viewParms.zFar;
+	if ( weapon && n < r_znear->value && f > n ) {
+		m[10] = -( f + n ) / ( f - n );
+		m[14] = -2 * f * n / ( f - n );
+	}
+	qglMatrixMode( GL_PROJECTION );
+	qglLoadMatrixf( m );
+	qglMatrixMode( GL_MODELVIEW );
+}
+
+/*
 ==================
 RB_RenderDrawSurfList
 ==================
@@ -811,6 +837,7 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 				} else {
 					qglDepthRange (0, 1.0);
 				}
+				RB_SetViewWeaponProjection( depthRange );
 				oldDepthRange = depthRange;
 			}
 
@@ -891,6 +918,7 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	qglLoadMatrixf( backEnd.viewParms.world.modelMatrix );
 	if ( depthRange ) {
 		qglDepthRange (0, 1.0);
+		RB_SetViewWeaponProjection( qfalse );
 	}
 
 	RB_ShadowFinish();
@@ -961,6 +989,7 @@ void RB_RenderSpriteSurfList(drawSurf_t* drawSurfs, int numDrawSurfs) {
 			} else {
                 qglDepthRange(0.0, 1.0);
 			}
+			RB_SetViewWeaponProjection(depthRange);
 
             oldDepthRange = depthRange;
         }
@@ -980,6 +1009,7 @@ void RB_RenderSpriteSurfList(drawSurf_t* drawSurfs, int numDrawSurfs) {
 	// go back to the previous depth range
 	if (depthRange) {
 		qglDepthRange(0.0, 1.0);
+		RB_SetViewWeaponProjection(qfalse);
 	}
 }
 

@@ -44,6 +44,7 @@ cvar_t	*r_ignore;
 cvar_t	*r_displayRefresh;
 
 cvar_t	*r_znear;
+cvar_t	*r_znear_viewmodel;
 
 cvar_t	*r_skipBackEnd;
 
@@ -1396,6 +1397,8 @@ void R_Register( void )
 	r_flares = ri.Cvar_Get ("r_flares", "0", CVAR_ARCHIVE );
 	r_znear = ri.Cvar_Get( "r_znear", "4", CVAR_CHEAT );
 	ri.Cvar_CheckRange( r_znear, 0.001f, 200, qtrue );
+	r_znear_viewmodel = ri.Cvar_Get( "r_znear_viewmodel", "1", 0 );
+	ri.Cvar_CheckRange( r_znear_viewmodel, 0.1f, 200, qfalse );
 	r_ignoreGLErrors = ri.Cvar_Get( "r_ignoreGLErrors", "1", CVAR_ARCHIVE );
 	r_fastsky = ri.Cvar_Get( "r_fastsky", "0", 0 );
 	r_fastdlights = ri.Cvar_Get("r_fastdlights", "0", CVAR_ARCHIVE | CVAR_LATCH);
