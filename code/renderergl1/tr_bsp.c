@@ -125,6 +125,22 @@ static void HSVtoRGB( float h, float s, float v, float rgb[3] )
 
 /*
 ===============
+R_SoftwareGammaLighting
+
+Without hardware gamma (Android), r_gamma brightens the textures as they load. Applied to
+the lighting too (lightmaps, vertex colours, the light grid), the picture gets the same
+result as a hardware gamma ramp: (texture * light)^(1/g) = texture^(1/g) * light^(1/g).
+With the textures alone, shadows stayed as dark as before.
+===============
+*/
+static void R_SoftwareGammaLighting( byte *rgb ) {
+    if ( !glConfig.deviceSupportsGamma ) {
+        R_GammaCorrect( rgb, 3 );
+    }
+}
+
+/*
+===============
 R_ColorShiftLightingBytes
 
 ===============
@@ -151,6 +167,7 @@ static	void R_ColorShiftLightingBytes( byte in[3], byte out[3] ) {
     out[0] = r;
     out[1] = g;
     out[2] = b;
+    R_SoftwareGammaLighting( out );
 }
 
 /*
@@ -182,6 +199,7 @@ static	void R_ColorShiftLightingBytesAlpha( byte in[4], byte out[4] ) {
     out[1] = g;
     out[2] = b;
     out[3] = in[3];
+    R_SoftwareGammaLighting( out );
 }
 
 /*
@@ -2050,6 +2068,10 @@ void R_LoadLightGrid(gamelump_t* plPal, gamelump_t* plOffsets, gamelump_t* plDat
         w->lightGridOffsets[i] = LittleUnsignedShort(((short*)plOffsets->buffer)[i]);
     }
     Com_Memcpy(w->lightGridPalette, plPal->buffer, sizeof(s_worldData.lightGridPalette));
+    // The light on models (see R_SoftwareGammaLighting).
+    if ( !glConfig.deviceSupportsGamma ) {
+        R_GammaCorrect( (byte *)w->lightGridPalette, sizeof(s_worldData.lightGridPalette) );
+    }
 
 #ifdef __ANDROID__ // Spearhead crashes in tr_light trying to read off the end of the array, maybe error in data. Make slightly larger
     w->lightGridData = ri.Hunk_Alloc(plData->length + 512, h_dontcare);
@@ -2093,6 +2115,7 @@ void R_LoadStaticModelData(gamelump_t* lump) {
         pDstColors[1] = pSrcColors[1];
         pDstColors[2] = pSrcColors[2];
         pDstColors[3] = 0xFF;
+        R_SoftwareGammaLighting( pDstColors );  // static models' baked light
 
         pSrcColors += sizeof(byte) * 3;
         pDstColors += sizeof(byte) * 4;
