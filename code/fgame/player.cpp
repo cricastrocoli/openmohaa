@@ -5785,7 +5785,13 @@ void Player::SelectPreviousWeapon(Event *ev)
         return;
     }
 
-    activeWeapon = GetActiveWeapon(WEAPON_MAIN);
+    // Added for Android (touch buttons): during a switch, count from the weapon being switched
+    //  to, so that pressing next/previous again before the switch ends goes one further
+    //  instead of picking the same weapon again.
+    activeWeapon = newActiveWeapon.weapon;
+    if (!activeWeapon || activeWeapon->IsSubclassOfInventoryItem()) {
+        activeWeapon = GetActiveWeapon(WEAPON_MAIN);
+    }
     if (activeWeapon && activeWeapon->IsSubclassOfInventoryItem()) {
         activeWeapon = NULL;
     }
@@ -5834,7 +5840,13 @@ void Player::SelectNextWeapon(Event *ev)
         return;
     }
 
-    activeWeapon = GetActiveWeapon(WEAPON_MAIN);
+    // Added for Android (touch buttons): during a switch, count from the weapon being switched
+    //  to, so that pressing next/previous again before the switch ends goes one further
+    //  instead of picking the same weapon again.
+    activeWeapon = newActiveWeapon.weapon;
+    if (!activeWeapon || activeWeapon->IsSubclassOfInventoryItem()) {
+        activeWeapon = GetActiveWeapon(WEAPON_MAIN);
+    }
     if (activeWeapon && activeWeapon->IsSubclassOfInventoryItem()) {
         activeWeapon = NULL;
     }
