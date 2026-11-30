@@ -174,6 +174,7 @@ extern cvar_t *g_smoothClients;
 
 extern cvar_t *pmove_fixed;
 extern cvar_t *pmove_msec;
+extern cvar_t *g_splean;
 
 extern cvar_t *g_inactivespectate;
 extern cvar_t *g_inactivekick;

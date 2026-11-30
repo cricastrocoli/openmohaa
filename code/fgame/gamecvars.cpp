@@ -169,6 +169,7 @@ cvar_t *g_smoothClients;
 
 cvar_t *pmove_fixed;
 cvar_t *pmove_msec;
+cvar_t *g_splean;
 
 cvar_t *g_inactivespectate;
 cvar_t *g_inactivekick;
@@ -511,6 +512,8 @@ void CVAR_Init(void)
     g_smoothClients = gi.Cvar_Get("g_smoothClients", "1", 0);
     pmove_fixed     = gi.Cvar_Get("pmove_fixed", "0", CVAR_SYSTEMINFO);
     pmove_msec      = gi.Cvar_Get("pmove_msec", "0", CVAR_SYSTEMINFO);
+    // Android: let the player lean in Allied Assault's campaign, as in its multiplayer
+    g_splean        = gi.Cvar_Get("g_splean", "0", 0);
 
     g_inactivespectate = gi.Cvar_Get("g_inactiveSpectate", "60", CVAR_ARCHIVE);
     g_inactivekick     = gi.Cvar_Get("g_inactivekick", "900", CVAR_ARCHIVE);

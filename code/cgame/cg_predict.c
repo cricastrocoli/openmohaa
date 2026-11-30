@@ -515,7 +515,12 @@ void CG_PredictPlayerState(void)
         cg_pmove.leanSpeed = 2.f;
     } else {
         cg_pmove.alwaysAllowLean = qtrue;
-        if (cgs.gametype != GT_SINGLE_PLAYER) {
+        // Android: g_splean lets the player lean in the campaign too, as in multiplayer
+        static cvar_t *g_splean;
+        if (!g_splean) {
+            g_splean = cgi.Cvar_Get("g_splean", "0", 0);
+        }
+        if (cgs.gametype != GT_SINGLE_PLAYER || g_splean->integer) {
             cg_pmove.leanMax = 40.f;
         } else {
             // Don't allow lean in single-player, like in the original game
