@@ -2423,7 +2423,7 @@ void Com_Frame( void ) {
 		timeBeforeEvents = Sys_Milliseconds ();
 	}
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
     void IN_Android_Commands();
     IN_Android_Commands();
 #endif

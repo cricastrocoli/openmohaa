@@ -60,6 +60,13 @@ set(CLIENT_SOURCES
     ${CLIENT_PLATFORM_SOURCES}
 )
 
+# The handheld controller code of the Android port (aiming, aim assist, button map, rumble),
+# also for the Steam Deck build: RP_PAD_SOURCE is its android_input.cpp.
+if(RP_PAD_SOURCE)
+    list(APPEND CLIENT_SOURCES ${RP_PAD_SOURCE})
+    list(APPEND CLIENT_DEFINITIONS RP_PAD)
+endif()
+
 # Gamespy
 list(APPEND CLIENT_SOURCES
 	${SOURCE_DIR}/gamespy/cl_gamespy.c

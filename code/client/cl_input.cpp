@@ -427,6 +427,11 @@ void CL_SetMousePos( int x, int y )
 	cl.mousey = y;
 }
 
+#ifdef RP_PAD
+extern "C" int RP_PadOwnsMouse( void );  // android_input.cpp
+extern "C" int RP_MenuPointer( int *x, int *y );
+#endif
+
 /*
 =================
 CL_MouseEvent
@@ -435,6 +440,14 @@ CL_MouseEvent
 void CL_MouseEvent( int dx, int dy, int time ) {
 	if( in_guimouse )
 	{
+#ifdef RP_PAD
+		// Touch (Steam Deck): the cursor goes where the finger is (android_input.cpp).
+		int ax, ay;
+		if ( RP_MenuPointer( &ax, &ay ) ) {
+			CL_SetMousePos( ax, ay );
+			return;
+		}
+#endif
 		cl.mousex += dx;
 		cl.mousey += dy;
 
@@ -452,6 +465,13 @@ void CL_MouseEvent( int dx, int dy, int time ) {
 	}
 	else if ( !paused->integer )
 	{
+#ifdef RP_PAD
+		// Steam Deck: the right trackpad aims natively (android_input.cpp); Steam's mouse
+		// from the same trackpad would turn the view a second time.
+		if ( RP_PadOwnsMouse() ) {
+			return;
+		}
+#endif
 		cl.mouseDx[cl.mouseIndex] += dx;
 		cl.mouseDy[cl.mouseIndex] += dy;
 	}
@@ -717,7 +737,7 @@ void CL_FinishMove( usercmd_t *cmd ) {
 	}
 }
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
 extern "C" void CL_AndroidMove( usercmd_t *cmd, float frame_msec  );
 #endif
 /*
@@ -747,7 +767,7 @@ usercmd_t CL_CreateCmd( void ) {
 	// get basic movement from joystick
 	CL_JoystickMove( &cmd );
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
     CL_AndroidMove( &cmd, frame_msec  );
 #endif
 
