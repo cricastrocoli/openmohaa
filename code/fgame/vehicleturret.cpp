@@ -1488,6 +1488,7 @@ void VehicleTurretGun::UpdateFireControl()
 
         if (ReadyToFire(FIRE_PRIMARY, false)) {
             Fire(FIRE_PRIMARY);
+            RP_TurretShot(owner);
             assert(!m_pVehicleOwner || (m_pVehicleOwner && m_pVehicleOwner->IsSubclassOfVehicle()));
 
             m_fCurrViewJitter = m_fViewJitter;
@@ -1501,6 +1502,7 @@ void VehicleTurretGun::UpdateFireControl()
     } else if (m_iFiring == TURRETFIRESTATE_FIRING) {
         if (ReadyToFire(FIRE_PRIMARY, false)) {
             Fire(FIRE_PRIMARY);
+            RP_TurretShot(owner);
             assert(!m_pVehicleOwner || (m_pVehicleOwner && m_pVehicleOwner->IsSubclassOfVehicle()));
 
             m_fCurrViewJitter = m_fViewJitter;

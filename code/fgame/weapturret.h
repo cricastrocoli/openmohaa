@@ -50,6 +50,10 @@ typedef enum {
 
 #define FAKEBULLETS 1
 
+// Handhelds (android_input.cpp rumbles the controller): a shot of a mounted gun the player is
+// on counts up the cvar rp_turretshots, as a mounted gun's clip never runs down.
+void RP_TurretShot(Entity *shooter);
+
 class TurretGun : public Weapon
 {
     friend class Vehicle;

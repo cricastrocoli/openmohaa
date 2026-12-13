@@ -1472,6 +1472,19 @@ const void	*RB_SwapBuffers( const void *data ) {
 #ifdef __ANDROID__
     qglScissor( 0, 0, mobile_screen_width, mobile_screen_height);
 #endif
+	// Android, menus in 4:3: black sides, cleared last, as a 3D scene (a menu's or a briefing's
+	// room, drawn in the middle of the menus) would otherwise show on one side only.
+	if ( r_pillarbox2d->integer && glConfig.vidWidth * 3 > glConfig.vidHeight * 4 ) {
+		int side = (int)( ( glConfig.vidWidth - glConfig.vidHeight * 4.0f / 3.0f ) / 2.0f + 0.5f );
+		qglViewport( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+		qglEnable( GL_SCISSOR_TEST );
+		qglClearColor( 0, 0, 0, 1 );
+		qglScissor( 0, 0, side, glConfig.vidHeight );
+		qglClear( GL_COLOR_BUFFER_BIT );
+		qglScissor( glConfig.vidWidth - side, 0, side, glConfig.vidHeight );
+		qglClear( GL_COLOR_BUFFER_BIT );
+		qglScissor( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+	}
 	GLimp_LogComment( "***************** RB_SwapBuffers *****************\n\n\n" );
 	GLimp_EndFrame();
 

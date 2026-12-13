@@ -90,6 +90,8 @@ public:
     void  PushMenu(Event *ev);
     void  PopMenu(qboolean restore_cvars);
     Menu *CurrentMenu(void);
+    int   NumMenus(void) { return m_menulist.NumObjects(); }  // Handhelds: see RP_Overlay43
+    Menu *MenuAt(int i) { return m_menulist.ObjectAt(i); }     // 1-based
     bool  ClearMenus(bool force);
     void  ListMenus(void);
     void  UpdateAllMenus(void);

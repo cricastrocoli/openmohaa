@@ -829,6 +829,7 @@ void TurretGun::P_ThinkActive(void)
 
         if (ReadyToFire(FIRE_PRIMARY)) {
             Fire(FIRE_PRIMARY);
+            RP_TurretShot(owner);
             m_fCurrViewJitter = m_fViewJitter;
         }
     }
@@ -1622,6 +1623,18 @@ void TurretGun::AI_EventBurstFireSettings(Event *ev)
 bool TurretGun::IsFiring(void)
 {
     return m_iFiring == TURRETFIRESTATE_FIRING;
+}
+
+void RP_TurretShot(Entity *shooter)
+{
+    static cvar_t *shots;
+    if (!shooter || !shooter->IsSubclassOfPlayer()) {
+        return;
+    }
+    if (!shots) {
+        shots = gi.Cvar_Get("rp_turretshots", "0", 0);
+    }
+    gi.cvar_set("rp_turretshots", va("%i", shots->integer + 1));
 }
 
 void TurretGun::P_ApplyFiringViewJitter(Vector& vAng)

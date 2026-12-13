@@ -1808,6 +1808,49 @@ qboolean UI_MenuUp()
 
 /*
 ====================
+RP_Overlay43
+
+Handhelds, "menus in 4:3" (cl_scrn.cpp): during play, a 640x480 picture over the game that
+would be stretched across a wide screen. A fullscreen menu, a menu laid out at 640x480 shown
+by a script (the briefings, the mission failed screen) or script-drawn HUD pictures forced on
+(the credits); not the HUD's own menus.
+====================
+*/
+qboolean UI_FullscreenMenuUp();
+
+qboolean RP_Overlay43(void)
+{
+    static cvar_t *hudForce;
+    int            i;
+
+    if (UI_FullscreenMenuUp()) {
+        return qtrue;
+    }
+    if (!hudForce) {
+        hudForce = Cvar_Get("cg_huddraw_force", "0", 0);
+    }
+    if (hudForce->integer) {
+        return qtrue;
+    }
+    for (i = 1; i <= menuManager.NumMenus(); i++) {
+        Menu     *m = menuManager.MenuAt(i);
+        UIWidget *w;
+
+        if (!m || !m->isVisible() || m == hud_weapons || m == hud_items || m == hud_health || m == hud_ammo
+            || m == hud_compass || m == hud_boss || !Q_stricmpn(m->m_name.c_str(), "hud", 3)
+            || !Q_stricmpn(m->m_name.c_str(), "crosshair", 9)) {
+            continue;
+        }
+        w = m->GetContainerWidget();
+        if (w && w->isVirtual()) {
+            return qtrue;
+        }
+    }
+    return qfalse;
+}
+
+/*
+====================
 UI_FullscreenMenuUp
 ====================
 */

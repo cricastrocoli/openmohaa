@@ -544,7 +544,7 @@ void SCR_UpdateScreen( void ) {
 			pillarbox = Cvar_Get("r_pillarbox2d", "0", CVAR_TEMP);
 		}
 		// Out of play, or a menu open over it (the pause menu covers the whole screen).
-		int on = menu43->integer && (clc.state != CA_ACTIVE || (Key_GetCatcher() & KEYCATCH_UI));
+		int on = menu43->integer && (clc.state != CA_ACTIVE || (Key_GetCatcher() & KEYCATCH_UI) || RP_Overlay43());
 		if (pillarbox->integer != on) {
 			Cvar_Set("r_pillarbox2d", on ? "1" : "0");
 		}
