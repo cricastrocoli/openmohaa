@@ -547,6 +547,20 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder, qbool
 	}
 	ri.Printf( PRINT_ALL, " %d %d\n", glConfig.vidWidth, glConfig.vidHeight);
 
+	// RP: on a scaled desktop (KDE at 135%, say) the launcher asks for the screen's real pixels
+	// and says the scale in RP_SCALE: the window is made at the scaled size, in high density,
+	// and the picture is drawn at its real pixels (read back below).
+	{
+		const char *rpScale = getenv( "RP_SCALE" );
+		float scale = rpScale ? atof( rpScale ) : 0;
+		if( scale > 1.01f )
+		{
+			flags |= SDL_WINDOW_ALLOW_HIGHDPI;
+			glConfig.vidWidth = (int)( glConfig.vidWidth / scale + 0.5f );
+			glConfig.vidHeight = (int)( glConfig.vidHeight / scale + 0.5f );
+		}
+	}
+
 	// Center window
 	if( r_centerWindow->integer && !fullscreen )
 	{
@@ -893,6 +907,20 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder, qbool
 	}
 
 	SDL_ShowWindow( SDL_window );
+
+	// RP: the picture's real size (in high density, larger than the window's).
+	if( SDL_GetWindowFlags( SDL_window ) & SDL_WINDOW_ALLOW_HIGHDPI )
+	{
+		int dw = 0, dh = 0;
+		SDL_GL_GetDrawableSize( SDL_window, &dw, &dh );
+		if( dw > 0 && dh > 0 )
+		{
+			glConfig.vidWidth = dw;
+			glConfig.vidHeight = dh;
+			glConfig.windowAspect = (float)dw / (float)dh;
+			ri.Printf( PRINT_ALL, "High density: drawing at %d %d\n", dw, dh );
+		}
+	}
 
 	GLimp_DetectAvailableModes();
 

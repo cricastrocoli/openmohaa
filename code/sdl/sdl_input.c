@@ -1182,6 +1182,10 @@ static void IN_ProcessEvents( void )
 
 							width = e.window.data1;
 							height = e.window.data2;
+							// RP: in high density (sdl_glimp.c, RP_SCALE) the picture is larger
+							// than the window: compare and keep its real pixels.
+							if( SDL_window && ( SDL_GetWindowFlags( SDL_window ) & SDL_WINDOW_ALLOW_HIGHDPI ) )
+								SDL_GL_GetDrawableSize( SDL_window, &width, &height );
 
 							// ignore this event on fullscreen
 							if( cls.glconfig.isFullscreen )
