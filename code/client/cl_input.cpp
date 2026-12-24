@@ -516,6 +516,15 @@ void CL_UpdateMouse() {
     }
 
     IN_GetMousePosition(&cl.mousex, &cl.mousey);
+
+#if defined(__ANDROID__) || defined(RP_PAD)
+    // Menus in 4:3 (r_pillarbox2d): the picture is a centred 4:3 area of the screen
+    if (Cvar_VariableIntegerValue("r_pillarbox2d") && cls.glconfig.vidWidth * 3 > cls.glconfig.vidHeight * 4) {
+        const float w = cls.glconfig.vidWidth, area = cls.glconfig.vidHeight * 4 / 3.0f;
+        const float x = (cl.mousex - (w - area) / 2) * w / area;
+        cl.mousex     = (int)(x < 0 ? 0 : x > w ? w : x);
+    }
+#endif
 }
 
 /*

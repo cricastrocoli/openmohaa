@@ -483,13 +483,53 @@ void CG_DrawOverlayFullScreen(qhandle_t handle, float fAlpha)
     color[3] = fAlpha;
     cgi.R_SetColor(color);
 
-    iHalfHeight = cgs.glconfig.vidHeight >> 1;
-    iHalfWidth  = cgs.glconfig.vidWidth >> 1;
+    // Android / Steam Deck: the overlay (the binoculars') is made for a 4:3 screen: on a wider
+    // one it goes in a centred 4:3 area with black at the sides, so its circles stay round
+    // (stretched to the whole width they became ovals; issue #20).
+    int iWidth  = cgs.glconfig.vidWidth;
+    int iOffset = 0;
+    if (cgs.glconfig.vidWidth * 3 > cgs.glconfig.vidHeight * 4) {
+        iWidth  = cgs.glconfig.vidHeight * 4 / 3;
+        iOffset = (cgs.glconfig.vidWidth - iWidth) / 2;
+    }
 
-    cgi.R_DrawStretchPic(0.0, 0.0, iHalfWidth, iHalfHeight, 0.0, 0.0, 1.0, 1.0, handle);
-    cgi.R_DrawStretchPic(iHalfWidth, 0.0, iHalfWidth, iHalfHeight, 1.0, 0.0, 0.0, 1.0, handle);
-    cgi.R_DrawStretchPic(0.0, iHalfHeight, iHalfWidth, iHalfHeight, 0.0, 1.0, 1.0, 0.0, handle);
-    cgi.R_DrawStretchPic(iHalfWidth, iHalfHeight, iHalfWidth, iHalfHeight, 1.0, 1.0, 0.0, 0.0, handle);
+    iHalfHeight = cgs.glconfig.vidHeight >> 1;
+    iHalfWidth  = iWidth >> 1;
+
+    cgi.R_DrawStretchPic(iOffset, 0.0, iHalfWidth, iHalfHeight, 0.0, 0.0, 1.0, 1.0, handle);
+    cgi.R_DrawStretchPic(iOffset + iHalfWidth, 0.0, iWidth - iHalfWidth, iHalfHeight, 1.0, 0.0, 0.0, 1.0, handle);
+    cgi.R_DrawStretchPic(iOffset, iHalfHeight, iHalfWidth, cgs.glconfig.vidHeight - iHalfHeight, 0.0, 1.0, 1.0, 0.0, handle);
+    cgi.R_DrawStretchPic(
+        iOffset + iHalfWidth,
+        iHalfHeight,
+        iWidth - iHalfWidth,
+        cgs.glconfig.vidHeight - iHalfHeight,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        handle
+    );
+
+    if (iOffset > 0) {
+        color[0] = 0.0;
+        color[1] = 0.0;
+        color[2] = 0.0;
+        cgi.R_SetColor(color);
+
+        cgi.R_DrawStretchPic(0.0, 0.0, iOffset + 1, cgs.glconfig.vidHeight, 0.0, 0.0, 1.0, 1.0, cgs.media.lagometerShader);
+        cgi.R_DrawStretchPic(
+            iOffset + iWidth - 1,
+            0.0,
+            cgs.glconfig.vidWidth - iOffset - iWidth + 1,
+            cgs.glconfig.vidHeight,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            cgs.media.lagometerShader
+        );
+    }
 }
 
 void CG_DrawZoomOverlay()

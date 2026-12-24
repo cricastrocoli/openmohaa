@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_models.cpp -- model loading and caching
 
 #include "tr_local.h"
+#include "tr_simd.h"
 #include "../corepp/tiki.h"
 #include "../corepp/vector.h"
 
@@ -480,6 +481,11 @@ int GetLodCutoff(skelHeaderGame_t *skelmodel, float lod_val, int renderfx)
     if (renderfx & RF_DEPTHHACK) {
         fLODCap = LOD->maxMetric + (LOD->minMetric - LOD->maxMetric) * r_lodviewmodelcap->value;
     } else {
+        // Android / Steam Deck: the size on screen counts as rp_loddistance times larger, so
+        // the simpler versions come in that many times further away (issue #21).
+        if (rp_loddistance->value > 1) {
+            lod_val *= rp_loddistance->value < 8 ? rp_loddistance->value : 8;
+        }
         f       = (LOD->minMetric - LOD->maxMetric) * r_lodcap->value + LOD->maxMetric;
         fLODCap = (lod_val - LOD->maxMetric) * r_lodscale->value + LOD->maxMetric;
 
@@ -940,6 +946,17 @@ void R_AddSkelSurfaces(trRefEntity_t *ent)
     // FIXME: setup LOD
 }
 
+// The position being summed over a vertex's bones.
+#ifdef RB_SIMD
+typedef simd4f_t skelVec_t;
+#    define SkelVecClear(v)             ((v) = Simd_Splat(0))
+#    define SkelVecScale(v, scale, out) Simd_StoreXyz(out, (v) * (scale))
+#else
+typedef vec3_t skelVec_t;
+#    define SkelVecClear(v)             VectorClear(v)
+#    define SkelVecScale(v, scale, out) VectorScale(v, scale, out)
+#endif
+
 /*
 =============
 SkelVertGetNormal
@@ -947,6 +964,9 @@ SkelVertGetNormal
 */
 inline static void SkelVertGetNormal(skeletorVertex_t *vert, skelBoneCache_t *bone, vec3_t out)
 {
+#ifdef RB_SIMD
+    Simd_StoreXyz(out, Simd_BoneRotate(bone, vert->normal));
+#else
     out[0] = vert->normal[0] * bone->matrix[0][0] + vert->normal[1] * bone->matrix[1][0]
            + vert->normal[2] * bone->matrix[2][0];
 
@@ -955,6 +975,7 @@ inline static void SkelVertGetNormal(skeletorVertex_t *vert, skelBoneCache_t *bo
 
     out[2] = vert->normal[0] * bone->matrix[0][2] + vert->normal[1] * bone->matrix[1][2]
            + vert->normal[2] * bone->matrix[2][2];
+#endif
 }
 
 /*
@@ -972,8 +993,11 @@ inline static void SkelMorphGetXyz(skeletorMorph_t *morph, int *morphcache, vec3
 SkelWeightGetXyz
 =============
 */
-inline static void SkelWeightGetXyz(skelWeight_t *weight, skelBoneCache_t *bone, vec3_t out)
+inline static void SkelWeightGetXyz(skelWeight_t *weight, skelBoneCache_t *bone, skelVec_t &out)
 {
+#ifdef RB_SIMD
+    out += (Simd_BoneRotate(bone, weight->offset) + Simd_Load(bone->offset)) * weight->boneWeight;
+#else
     out[0] += ((weight->offset[0] * bone->matrix[0][0] + weight->offset[1] * bone->matrix[1][0]
                 + weight->offset[2] * bone->matrix[2][0])
                + bone->offset[0])
@@ -988,6 +1012,7 @@ inline static void SkelWeightGetXyz(skelWeight_t *weight, skelBoneCache_t *bone,
                 + weight->offset[2] * bone->matrix[2][2])
                + bone->offset[2])
             * weight->boneWeight;
+#endif
 }
 
 /*
@@ -995,8 +1020,14 @@ inline static void SkelWeightGetXyz(skelWeight_t *weight, skelBoneCache_t *bone,
 SkelWeightMorphGetXyz
 =============
 */
-inline static void SkelWeightMorphGetXyz(skelWeight_t *weight, skelBoneCache_t *bone, vec3_t totalmorph, vec3_t out)
+inline static void SkelWeightMorphGetXyz(skelWeight_t *weight, skelBoneCache_t *bone, vec3_t totalmorph, skelVec_t &out)
 {
+#ifdef RB_SIMD
+    vec3_t point;
+
+    VectorAdd(totalmorph, weight->offset, point);
+    out += (Simd_BoneRotate(bone, point) + Simd_Load(bone->offset)) * weight->boneWeight;
+#else
     vec3_t point;
 
     VectorAdd(totalmorph, weight->offset, point);
@@ -1012,6 +1043,7 @@ inline static void SkelWeightMorphGetXyz(skelWeight_t *weight, skelBoneCache_t *
     out[2] += ((point[0] * bone->matrix[0][2] + point[1] * bone->matrix[1][2] + point[2] * bone->matrix[2][2])
                + bone->offset[2])
             * weight->boneWeight;
+#endif
 }
 
 /*
@@ -1198,12 +1230,12 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
         if (mesh > 0) {
             for (vertNum = 0; vertNum < render_count; vertNum++) {
                 vec3_t normal;
-                vec3_t out;
+                skelVec_t out;
                 vec3_t totalmorph;
                 int    channelNum;
                 int    boneNum;
 
-                VectorClear(out);
+                SkelVecClear(out);
                 VectorClear(outXyz);
                 VectorClear(totalmorph);
 
@@ -1247,7 +1279,7 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
                 }
 
                 VectorCopy(normal, *outNormal);
-                VectorScale(out, scale, outXyz);
+                SkelVecScale(out, scale, outXyz);
 
                 tess.texCoords[baseVertex + vertNum][0][0] = newVerts->texCoords[0];
                 tess.texCoords[baseVertex + vertNum][0][1] = newVerts->texCoords[1];
@@ -1262,10 +1294,10 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
         } else {
             for (vertNum = 0; vertNum < render_count; vertNum++) {
                 vec3_t normal;
-                vec3_t out;
+                skelVec_t out;
                 vec3_t totalmorph;
 
-                VectorClear(out);
+                SkelVecClear(out);
                 VectorClear(outXyz);
                 VectorClear(totalmorph);
 
@@ -1304,7 +1336,7 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
                 }
 
                 VectorCopy(normal, *outNormal);
-                VectorScale(out, scale, outXyz);
+                SkelVecScale(out, scale, outXyz);
 
                 tess.texCoords[baseVertex + vertNum][0][0] = newVerts->texCoords[0];
                 tess.texCoords[baseVertex + vertNum][0][1] = newVerts->texCoords[1];
@@ -1321,11 +1353,11 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
         if (mesh > 0) {
             for (vertNum = 0; vertNum < render_count; vertNum++) {
                 vec3_t normal;
-                vec3_t out;
+                skelVec_t out;
                 int    channelNum;
                 int    boneNum;
 
-                VectorClear(out);
+                SkelVecClear(out);
                 VectorClear(outXyz);
 
                 weight = (skelWeight_t *)((byte *)newVerts + sizeof(skeletorVertex_t)
@@ -1348,7 +1380,7 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
                 }
 
                 VectorCopy(normal, *outNormal);
-                VectorScale(out, scale, outXyz);
+                SkelVecScale(out, scale, outXyz);
 
                 tess.texCoords[baseVertex + vertNum][0][0] = newVerts->texCoords[0];
                 tess.texCoords[baseVertex + vertNum][0][1] = newVerts->texCoords[1];
@@ -1363,9 +1395,9 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
         } else {
             for (vertNum = 0; vertNum < render_count; vertNum++) {
                 vec3_t normal;
-                vec3_t out;
+                skelVec_t out;
 
-                VectorClear(out);
+                SkelVecClear(out);
                 VectorClear(outXyz);
 
                 weight = (skelWeight_t *)((byte *)newVerts + sizeof(skeletorVertex_t)
@@ -1383,7 +1415,7 @@ void RB_SkelMesh(skelSurfaceGame_t *sf)
                 }
 
                 VectorCopy(normal, *outNormal);
-                VectorScale(out, scale, outXyz);
+                SkelVecScale(out, scale, outXyz);
 
                 tess.texCoords[baseVertex + vertNum][0][0] = newVerts->texCoords[0];
                 tess.texCoords[baseVertex + vertNum][0][1] = newVerts->texCoords[1];

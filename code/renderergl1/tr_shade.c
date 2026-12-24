@@ -165,13 +165,11 @@ static void R_DrawElements( int numIndexes, const glIndex_t *indexes ) {
 
 	primitives = r_primitives->integer;
 
-	// default is to use triangles if compiled vertex arrays are present
+	// Always triangles by default. Without compiled vertex arrays this was strips sent one vertex
+	// at a time, for the cards of 1999: on Android (gl4es has no compiled vertex arrays) it took
+	// 40% of the time of a heavy scene.
 	if ( primitives == 0 ) {
-		if ( qglLockArraysEXT ) {
-			primitives = 2;
-		} else {
-			primitives = 1;
-		}
+		primitives = 2;
 	}
 
 

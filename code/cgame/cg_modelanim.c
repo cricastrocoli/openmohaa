@@ -314,7 +314,9 @@ CG_CastFootShadow
 Cast complex foot shadow using lights
 ===============
 */
-void CG_CastFootShadow(const vec_t *vLightPos, vec_t *vLightIntensity, int iTag, refEntity_t *model)
+void CG_CastFootShadow(
+    const vec_t *vLightPos, vec_t *vLightIntensity, const orientation_t *pFoot, refEntity_t *model
+)
 {
     int           i;
     float         fAlpha;
@@ -331,7 +333,7 @@ void CG_CastFootShadow(const vec_t *vLightPos, vec_t *vLightIntensity, int iTag,
     orientation_t oFoot;
 
     VectorCopy(model->origin, vPos);
-    oFoot = cgi.TIKI_Orientation(model, iTag);
+    oFoot = *pFoot;
     VectorMA(oFoot.origin, 2, oFoot.axis[1], vEnd);
     for (i = 0; i < 3; i++) {
         VectorMA(vPos, vEnd[i], model->axis[i], vPos);
@@ -578,9 +580,13 @@ qboolean CG_EntityShadow(centity_t *cent, refEntity_t *model)
             iNumLights = Q_clamp(cg_shadowscount->integer, 1, 8);
             iNumLights = cgi.R_GatherLightSources(model->origin, avLightPos, avLightIntensity, iNumLights);
             if (iNumLights) {
+                // the feet are the same for every light
+                orientation_t oFootL = cgi.TIKI_Orientation(model, iTagL);
+                orientation_t oFootR = cgi.TIKI_Orientation(model, iTagR);
+
                 for (iCurrLight = 0; iCurrLight < iNumLights; iCurrLight++) {
-                    CG_CastFootShadow(avLightPos[iCurrLight], avLightIntensity[iCurrLight], iTagL, model);
-                    CG_CastFootShadow(avLightPos[iCurrLight], avLightIntensity[iCurrLight], iTagR, model);
+                    CG_CastFootShadow(avLightPos[iCurrLight], avLightIntensity[iCurrLight], &oFootL, model);
+                    CG_CastFootShadow(avLightPos[iCurrLight], avLightIntensity[iCurrLight], &oFootR, model);
                 }
 
                 // shadow was casted properly

@@ -135,7 +135,7 @@ cvar_t              *cl_movieaudio;
 
 unsigned char        UIListCtrlItem[8];
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
 // Handheld screens are small: the interface (HUD, messages, dialogs) is scaled up from 720
 // lines, so it keeps the same physical size at any render resolution (1.5x at 1080p).
 static const float maxWidthRes  = 1280;
@@ -1141,7 +1141,7 @@ getScreenWidth
 */
 static float getScreenWidth()
 {
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
     // The width in scaled units, whatever the screen's shape and the HUD size.
     return uid.vidWidth / uid.scaleRes[0];
 #endif
@@ -1865,6 +1865,10 @@ qboolean UI_FullscreenMenuUp()
     return qfalse;
 }
 
+#if defined(__ANDROID__) || defined(RP_PAD)
+extern "C" void RP_SettingsDraw(int pauseMenu);
+#endif
+
 /*
 ====================
 UI_Update
@@ -2448,6 +2452,15 @@ void UI_Update(void)
     }
 
     uWinMan.UpdateViews();
+
+#if defined(__ANDROID__) || defined(RP_PAD)
+    // Handhelds: the settings menu, over the pause menu (native/settings_menu.h)
+    currentMenu = menuManager.CurrentMenu();
+    RP_SettingsDraw(
+        currentMenu
+        && (currentMenu == menuManager.FindMenu("main") || currentMenu == menuManager.FindMenu("dm_main"))
+    );
+#endif
 }
 
 /*
@@ -3944,8 +3957,8 @@ void UI_ResolutionChange(void)
     CL_FillUIImports();
     CL_FillUIDef();
 
-#ifdef __ANDROID__
-    // Android: scaled by the height alone (a 4:3 1280x960 screen wasn't scaled at all, its
+#if defined(__ANDROID__) || defined(RP_PAD)
+    // Handhelds: scaled by the height alone (a 4:3 1280x960 screen wasn't scaled at all, its
     // width not being above 1280), times the player's HUD size (rp_hudscale, set by the
     // launcher: 1, 1.25, 1.5).
     {

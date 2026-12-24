@@ -185,6 +185,7 @@ cvar_t* r_staticlod;
 cvar_t* r_lodscale;
 cvar_t* r_lodcap;
 cvar_t* r_lodviewmodelcap;
+cvar_t* rp_loddistance;
 
 cvar_t* r_uselod;
 cvar_t* lod_LOD;
@@ -1485,6 +1486,9 @@ void R_Register( void )
 	r_lodscale = ri.Cvar_Get("r_lodscale", "1.1", CVAR_ARCHIVE);
 	r_lodcap = ri.Cvar_Get("r_lodcap", "1.0", CVAR_ARCHIVE);
 	r_lodviewmodelcap = ri.Cvar_Get("r_lodviewmodelcap", "0.25", CVAR_ARCHIVE);
+	// Android / Steam Deck: the launcher's "object detail distance": models (trees, sandbags,
+	// soldiers) switch to their simpler versions this many times further away. 1 = the game's own.
+	rp_loddistance = ri.Cvar_Get("rp_loddistance", "1", 0);
 	r_ignore = ri.Cvar_Get( "r_ignore", "1", CVAR_CHEAT );
 	r_nocull = ri.Cvar_Get ("r_nocull", "0", CVAR_CHEAT);
 	r_showcull = ri.Cvar_Get("r_showcull", "0", CVAR_CHEAT);

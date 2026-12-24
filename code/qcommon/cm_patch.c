@@ -1224,6 +1224,47 @@ TRACE TESTING
 
 /*
 ====================
+CM_LineTouchesBounds
+
+Whether the line from start to end passes through a box
+====================
+*/
+static qboolean CM_LineTouchesBounds( const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs ) {
+	float	enter, leave;
+	int		i;
+
+	enter = 0;
+	leave = 1;
+	for ( i = 0 ; i < 3 ; i++ ) {
+		const float delta = end[i] - start[i];
+
+		if ( fabs( delta ) < 0.001f ) {
+			if ( start[i] < mins[i] || start[i] > maxs[i] ) {
+				return qfalse;
+			}
+		} else {
+			const float t0 = ( mins[i] - start[i] ) / delta;
+			const float t1 = ( maxs[i] - start[i] ) / delta;
+			const float tMin = t0 < t1 ? t0 : t1;
+			const float tMax = t0 < t1 ? t1 : t0;
+
+			if ( tMin > enter ) {
+				enter = tMin;
+			}
+			if ( tMax < leave ) {
+				leave = tMax;
+			}
+			if ( enter > leave ) {
+				return qfalse;
+			}
+		}
+	}
+
+	return qtrue;
+}
+
+/*
+====================
 CM_TracePointThroughPatchCollide
 
   special case for point traces because the patch collide "brushes" have no volume
@@ -1386,6 +1427,25 @@ void CM_TraceThroughPatchCollide( traceWork_t *tw, const struct patchCollide_s *
 #endif //BSPC
 
 	if (tw->isPoint) {
+		// Android / Steam Deck: the bounds (one unit larger than the patch) first, as all the
+		// planes of the patch are calculated below, and most patches are nowhere near the line.
+		if ( !CM_LineTouchesBounds( tw->start, tw->end, pc->bounds[0], pc->bounds[1] ) ) {
+#ifdef RP_TRACE_CHECK
+			static int skipped, wrong;
+			const trace_t before = tw->trace;
+			CM_TracePointThroughPatchCollide( tw, pc );
+			skipped++;
+			if ( tw->trace.fraction != before.fraction ) {
+				wrong++;
+				Com_Printf( "TRACECHECK wrong: %f instead of %f\n", before.fraction, tw->trace.fraction );
+			}
+			if ( skipped % 100000 == 0 ) {
+				Com_Printf( "TRACECHECK skipped %d wrong %d\n", skipped, wrong );
+			}
+			tw->trace = before;
+#endif
+			return;
+		}
 		CM_TracePointThroughPatchCollide( tw, pc );
 		return;
 	}

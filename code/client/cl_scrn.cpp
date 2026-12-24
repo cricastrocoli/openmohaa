@@ -533,7 +533,7 @@ void SCR_UpdateScreen( void ) {
 
 	screen_recursive = qtrue;
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(RP_PAD)
 	// "Menus in 4:3" (rp_menu43, set by the launcher): outside of play (menus, videos,
 	// loading screens) and in menus opened during play, the renderer draws the 2D picture in a centred 4:3 area, unstretched;
 	// in play it's widescreen as usual.

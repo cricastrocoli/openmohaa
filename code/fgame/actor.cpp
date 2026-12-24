@@ -8794,9 +8794,12 @@ Actor::FaceEnemyOrMotion
 */
 void Actor::FaceEnemyOrMotion(int iTimeIntoMove)
 {
-    vec2_t vDelta;
+    // Fixed in OPM
+    //  FaceDirectionDuringMotion() reads a full 3D vector
+    vec3_t vDelta;
 
     VectorSub2D(origin, m_vLastEnemyPos, vDelta);
+    vDelta[2] = 0;
 
     if (iTimeIntoMove <= 999) {
         m_bFaceEnemy = true;

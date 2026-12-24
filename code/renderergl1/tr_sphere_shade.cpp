@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_sphere_shade.cpp -- sphere shade
 
 #include "tr_local.h"
+#include "tr_simd.h"
 
 typedef struct gatheredLight_s {
     spherel_t       *pLight;
@@ -413,6 +414,21 @@ void RB_Light_Real(unsigned char *colors)
         }
         return;
     }
+
+#ifdef RB_SIMD
+    // Android / Steam Deck: the same sums, four vertexes at a time. This was the engine's
+    // heaviest function in scenes with many characters.
+    Simd_LightVertexes(
+        backEnd.currentSphere->light,
+        backEnd.currentSphere->numRealLights,
+        backEnd.currentSphere->ambient.level,
+        tess.xyz[0],
+        tess.normal[0],
+        colors,
+        tess.numVertexes
+    );
+    return;
+#endif
 
     if (backEnd.currentSphere->numRealLights != 1) {
         normal = (float *)tess.normal;
@@ -980,6 +996,25 @@ static void RB_Sphere_AddLight(const spherel_t *thislight)
         return;
     }
 
+    if (backEnd.currentSphere->numRealLights >= MAX_REAL_LIGHTS && !r_light_lines->integer) {
+        // no room for another light
+        return;
+    }
+
+    // The light's strength here, before the trace: most lights are too far away to count, and
+    // tracing a line to each of them was a good part of the cost of lighting a character.
+    if (!thislight->spot_light) {
+        VectorSubtract(thislight->origin, backEnd.currentEntity->e.origin, lightorigin);
+        MatrixTransformVectorRight(backEnd.currentEntity->e.axis, lightorigin, lightline);
+        VectorSubtract(lightline, backEnd.currentSphere->origin, newlight);
+
+        intensity = fabs(thislight->intensity) * 7500.0;
+        falloff   = 1.f / VectorLengthSquared(newlight) * intensity;
+        if (!(falloff >= 5.0)) {
+            return;
+        }
+    }
+
     if (thislight->needs_trace) {
         trace_t trace;
         ri.CM_BoxTrace(
@@ -1003,35 +1038,27 @@ static void RB_Sphere_AddLight(const spherel_t *thislight)
         float            fDist;
         float            fRadius;
 
-        VectorSubtract(thislight->origin, backEnd.currentEntity->e.origin, lightorigin);
-        MatrixTransformVectorRight(backEnd.currentEntity->e.axis, lightorigin, lightline);
-        VectorSubtract(lightline, backEnd.currentSphere->origin, newlight);
+        RB_Sphere_DrawDebugLine(thislight, falloff, lightline);
 
-        intensity = fabs(thislight->intensity) * 7500.0;
-        falloff   = 1.f / VectorLengthSquared(newlight) * intensity;
-        if (falloff >= 5.0) {
-            RB_Sphere_DrawDebugLine(thislight, falloff, lightline);
+        if (backEnd.currentSphere->numRealLights < MAX_REAL_LIGHTS) {
+            pLight = &backEnd.currentSphere->light[backEnd.currentSphere->numRealLights];
 
-            if (backEnd.currentSphere->numRealLights < MAX_REAL_LIGHTS) {
-                pLight = &backEnd.currentSphere->light[backEnd.currentSphere->numRealLights];
+            fDist = VectorLength(newlight);
+            VectorScale(
+                thislight->color, falloff * tr.overbrightMult * r_entlight_scale->value * fDist, pLight->color
+            );
 
-                fDist = VectorLength(newlight);
-                VectorScale(
-                    thislight->color, falloff * tr.overbrightMult * r_entlight_scale->value * fDist, pLight->color
-                );
+            VectorCopy(lightline, pLight->vOrigin);
+            pLight->fDist      = fDist;
+            pLight->eType      = LIGHT_POINT;
+            pLight->fIntensity = pLight->color[0] * 0.299f + pLight->color[1] * 0.587f + pLight->color[2] * 0.114f;
 
-                VectorCopy(lightline, pLight->vOrigin);
-                pLight->fDist      = fDist;
-                pLight->eType      = LIGHT_POINT;
-                pLight->fIntensity = pLight->color[0] * 0.299f + pLight->color[1] * 0.587f + pLight->color[2] * 0.114f;
-
-                fRadius = fDist - backEnd.currentSphere->radius;
-                if (fRadius > 0) {
-                    pLight->fIntensity /= fRadius;
-                }
-
-                backEnd.currentSphere->numRealLights++;
+            fRadius = fDist - backEnd.currentSphere->radius;
+            if (fRadius > 0) {
+                pLight->fIntensity /= fRadius;
             }
+
+            backEnd.currentSphere->numRealLights++;
         }
     } else {
         RB_Sphere_AddSpotLight(thislight);

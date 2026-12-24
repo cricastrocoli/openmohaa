@@ -2022,18 +2022,99 @@ Entity *Vehicle::QueryTurretSlotEntity(int slot)
 
 /*
 ====================
+FindFreeExitSpot
+
+Finds a free spot on the ground around the vehicle.
+====================
+*/
+static bool FindFreeExitSpot(Vehicle *veh, Entity *pEnt, Vector& vSpot)
+{
+    Vector         yawAngles;
+    Vector         forward;
+    Vector         start;
+    Vector         end;
+    float          radius;
+    int            i, j;
+    trace_t        trace;
+    const qboolean cylinder   = pEnt->IsSubclassOfPlayer() ? qtrue : qfalse;
+    bool           bHasBuried = false;
+
+    radius = (pEnt->size.length() + veh->size.length()) * 0.5;
+
+    for (i = 0; i < 128; i += 32) {
+        for (j = 0; j < 360; j += 30) {
+            yawAngles    = vec_zero;
+            yawAngles[1] = j + veh->angles[1] + 180;
+            yawAngles.AngleVectorsLeft(&forward);
+
+            start = veh->origin + forward * radius;
+            start[2] += i;
+
+            trace = G_Trace(
+                start, pEnt->mins, pEnt->maxs, start, NULL, pEnt->edict->clipmask, cylinder, "Vehicle::FindExitPosition"
+            );
+
+            if (trace.startsolid || trace.allsolid) {
+                continue;
+            }
+
+            start = trace.endpos;
+            end   = start;
+            end[2] -= 128;
+
+            trace = G_Trace(
+                start, pEnt->mins, pEnt->maxs, end, NULL, pEnt->edict->clipmask, cylinder, "Vehicle::FindExitPosition"
+            );
+
+            if (trace.startsolid || trace.allsolid || trace.fraction >= 1) {
+                continue;
+            }
+
+            if (pEnt->IsSubclassOfPlayer()) {
+                //
+                // Fixed in OPM
+                //  Terrain has no inside, so on a slope a spot under the ground looks free.
+                //  The player would end up below the map when leaving the vehicle or dying in it.
+                //  Such a spot is only used when there is nothing better.
+                //
+                const Vector spot = trace.endpos;
+                Vector       above(spot);
+                Vector       feet(spot);
+
+                above[2] += 256;
+                feet[2] += 4;
+
+                trace = G_Trace(above, vec_zero, vec_zero, feet, veh, MASK_SOLID, qfalse, "Vehicle::FindExitPosition");
+
+                if (trace.fraction < 1 || trace.startsolid) {
+                    if (!bHasBuried) {
+                        bHasBuried = true;
+                        vSpot      = spot;
+                    }
+                    continue;
+                }
+
+                vSpot = spot;
+                return true;
+            }
+
+            vSpot = trace.endpos;
+            return true;
+        }
+    }
+
+    return bHasBuried;
+}
+
+/*
+====================
 Vehicle::FindExitPosition
 ====================
 */
 bool Vehicle::FindExitPosition(Entity *pEnt, const Vector& vOrigin, const Vector *vAngles)
 {
-    Event  *ev;
-    Vector  yawAngles;
-    Vector  forward;
-    Vector  offset;
-    float   radius;
-    int     i, j;
-    trace_t trace;
+    Event *ev;
+    Vector vSpot;
 
     if (!pEnt) {
         return false;
@@ -2054,64 +2135,22 @@ bool Vehicle::FindExitPosition(Entity *pEnt, const Vector& vOrigin, const Vector
         return true;
     }
 
-    radius = (pEnt->size.length() + size.length()) * 0.5;
-
-    for (i = 0; i < 128; i += 32) {
-        for (j = 0; j < 360; j += 30) {
-            yawAngles    = vec_zero;
-            yawAngles[1] = j + angles[1] + 180;
-            yawAngles.AngleVectorsLeft(&forward);
-
-            offset = origin + forward * radius;
-            offset[2] += i;
-
-            trace = G_Trace(
-                offset,
-                pEnt->mins,
-                pEnt->maxs,
-                offset,
-                NULL,
-                pEnt->edict->clipmask,
-                pEnt->IsSubclassOfPlayer() ? qtrue : qfalse,
-                " Vehicle::FindExitPosition"
-            );
-
-            if (!trace.startsolid && !trace.allsolid) {
-                Vector end;
-
-                offset = trace.endpos;
-                end    = offset;
-                end[2] -= 128;
-
-                trace = G_Trace(
-                    offset,
-                    pEnt->mins,
-                    pEnt->maxs,
-                    end,
-                    NULL,
-                    pEnt->edict->clipmask,
-                    pEnt->IsSubclassOfPlayer() ? qtrue : qfalse,
-                    " Vehicle::FindExitPosition"
-                );
-
-                if (!trace.startsolid && !trace.allsolid && trace.fraction < 1) {
-                    pEnt->setOrigin(trace.endpos);
-                    pEnt->velocity = vec_zero;
-
-                    if (vAngles) {
-                        pEnt->setAngles(*vAngles);
-                    }
-
-                    ev = new Event(EV_Vehicle_Exit);
-                    ev->AddEntity(this);
-                    pEnt->ProcessEvent(ev);
-                    return true;
-                }
-            }
-        }
+    if (!FindFreeExitSpot(this, pEnt, vSpot)) {
+        return false;
     }
 
-    return false;
+    pEnt->setOrigin(vSpot);
+    pEnt->velocity = vec_zero;
+
+    if (vAngles) {
+        pEnt->setAngles(*vAngles);
+    }
+
+    ev = new Event(EV_Vehicle_Exit);
+    ev->AddEntity(this);
+    pEnt->ProcessEvent(ev);
+
+    return true;
 }
 
 /*

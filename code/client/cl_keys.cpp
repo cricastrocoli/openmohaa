@@ -1059,6 +1059,10 @@ CL_KeyEvent
 Called by the system for both key up and key down events
 ===================
 */
+#if defined(__ANDROID__) || defined(RP_PAD)
+extern "C" int RP_SettingsKey(int key, int isDown);
+#endif
+
 void CL_KeyEvent(int key, qboolean down, unsigned time)
 {
     char *kb;
@@ -1092,6 +1096,13 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
         UI_StartStageKeyEvent();
         return;
     }
+
+#if defined(__ANDROID__) || defined(RP_PAD)
+    // The settings menu over the pause menu (native/settings_menu.h)
+    if (RP_SettingsKey(key, down)) {
+        return;
+    }
+#endif
 
     if (clc.state > CA_DISCONNECTED && cge && !Key_GetCatcher() && cge->CG_CheckCaptureKey(key, down, time)
         && key != K_ESCAPE) {

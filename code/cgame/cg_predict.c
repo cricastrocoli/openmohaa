@@ -162,6 +162,25 @@ void CG_ClipMoveToEntities(
             }
         } else {
             IntegerToBoundingBox(ent->solid, bmins, bmaxs);
+
+            if (!(ent->eFlags & EF_LINKANGLES)) {
+                // Android / Steam Deck: skip the trace when the whole move is to one side of the box
+                int j;
+
+                for (j = 0; j < 3; j++) {
+                    const float low  = cent->lerpOrigin[j] + bmins[j] - maxs[j] - 1;
+                    const float high = cent->lerpOrigin[j] + bmaxs[j] - mins[j] + 1;
+
+                    if ((start[j] < low && end[j] < low) || (start[j] > high && end[j] > high)) {
+                        break;
+                    }
+                }
+
+                if (j < 3) {
+                    continue;
+                }
+            }
+
             cmodel = cgi.CM_TempBoxModel(bmins, bmaxs, CONTENTS_BBOX);
         }
 

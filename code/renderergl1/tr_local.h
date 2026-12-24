@@ -1578,6 +1578,7 @@ extern	cvar_t* r_staticlod;
 extern	cvar_t* r_lodscale;
 extern	cvar_t* r_lodcap;
 extern	cvar_t* r_lodviewmodelcap;
+extern	cvar_t* rp_loddistance;
 
 extern  cvar_t* r_uselod;
 extern  cvar_t* lod_LOD;
