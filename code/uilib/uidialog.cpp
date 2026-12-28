@@ -146,3 +146,38 @@ void UIDialog::SetCancelMaterial(UIReggedMaterial *mat)
     m_cancel->setMaterial(mat);
     m_cancel->setTitle(str());
 }
+
+/*
+====================
+UIDialog::FitToMenu
+
+Added in OPM (Android port)
+  The menus are laid out at 480 lines and scaled to the screen, and so is the dialog. In plain
+  pixels, a taller screen got a tiny dialog, its picture and buttons behind the title bar.
+====================
+*/
+void UIDialog::FitToMenu(int width, int height)
+{
+    const float scale = uid.vidHeight / 480.0f;
+
+    setScale(scale, scale);
+    getChildSpace()->setScale(scale, scale);
+    m_label->setScale(scale, scale);
+    m_ok->setScale(scale, scale);
+    m_cancel->setScale(scale, scale);
+
+    // The title bar and the borders come on top of the size asked for
+    UIRect2D rect;
+    rect.size.width  = (width + 4) * scale;
+    rect.size.height = (height + 22) * scale;
+    rect.pos.x       = (uid.vidWidth - rect.size.width) / 2;
+    rect.pos.y       = (uid.vidHeight - rect.size.height) / 2;
+    setFrame(rect);
+
+    const UIRect2D client = getChildSpace()->getClientFrame();
+    const float    top    = client.size.height - 34 * scale;
+
+    m_label->setFrame(client);
+    m_ok->setFrame(UIRect2D(46 * scale, top, 60 * scale, 26 * scale));
+    m_cancel->setFrame(UIRect2D(client.size.width - (60 + 46) * scale, top, 60 * scale, 26 * scale));
+}

@@ -1518,7 +1518,8 @@ qboolean R_AllocLMBlock(int w, int h, int *x, int *y)
 
     for (;;) {
         best = LIGHTMAP_SIZE;
-        for (i = 0; i < LIGHTMAP_SIZE - w; i++) {
+        // Fixed in OPM (Android port): a block as wide as the page (128) never found its place
+        for (i = 0; i <= LIGHTMAP_SIZE - w; i++) {
             best2 = 0;
 
             for (j = 0; j < w && dli.allocated[i + j] < best; j++) {
@@ -1603,6 +1604,12 @@ qboolean R_DlightSample(byte *src, const vec3_t vec, byte *dst)
     dst[1] = (byte)g;
     dst[2] = (byte)b;
     dst[3] = -1;
+
+    // Added in OPM (Android port): the same software gamma as the lightmap it stands in for (see
+    // R_SoftwareGammaLighting), or the lit surfaces turn darker than their neighbours
+    if (!glConfig.deviceSupportsGamma) {
+        R_GammaCorrect(dst, 3);
+    }
 
     return added;
 }

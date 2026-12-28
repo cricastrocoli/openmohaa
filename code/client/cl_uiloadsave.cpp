@@ -204,7 +204,8 @@ void UIFAKKLoadGameClass::SelectGame(Event *ev)
 
 void UIFAKKLoadGameClass::RemoveGame(Event *ev)
 {
-    if (m_bRemovePending || getCurrentItem() <= 0) {
+    // The dialog may have gone without an answer (a level loaded, say)
+    if ((m_bRemovePending && uWinMan.DialogExists()) || getCurrentItem() <= 0) {
         return;
     }
 
@@ -250,6 +251,11 @@ void UIFAKKLoadGameClass::LoadGame(Event *ev)
 
     if (getCurrentItem() <= 0) {
         return;
+    }
+
+    // Added in OPM (Android port): don't carry an unanswered delete dialog into the game
+    if (uWinMan.DialogExists()) {
+        uWinMan.RemoveAllDialogBoxes();
     }
 
     name = GetItem(getCurrentItem())->getListItemString(3);

@@ -42,4 +42,5 @@ public:
     void SetLabelMaterial(UIReggedMaterial *mat);
     void SetOkMaterial(UIReggedMaterial *mat);
     void SetCancelMaterial(UIReggedMaterial *mat);
+    void FitToMenu(int width, int height); // Added in OPM
 };

@@ -3934,6 +3934,7 @@ void UI_CreateDialog(
     if (cancelshader) {
         dlg->SetCancelMaterial(uWinMan.RegisterShader(cancelshader));
     }
+    dlg->FitToMenu(width, height);
 
     uWinMan.ActivateControl(dlg);
 }

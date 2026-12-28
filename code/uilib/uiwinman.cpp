@@ -971,6 +971,9 @@ void UIWindowManager::RemoveAllDialogBoxes(void)
 
             pDlg->m_cancel->m_command += "\n";
             uii.Cmd_Stuff(pDlg->m_cancel->m_command);
+            // Fixed in OPM (Android port): the dialog stayed open, and with it the menu could
+            // never be left (Back and Escape only cancel the dialog while there is one)
+            pDlg->ProcessEvent(UIFloatingWindow::W_ClosePressed);
         }
     }
 }
