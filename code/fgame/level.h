@@ -384,6 +384,13 @@ public:
     int  GetNearestBadPlace(const Vector& org, float radius, int team) const;
     //====
     str GetRandomHeadModel(const char *model);
+    // Added in OPM
+    bool HasHead(
+        const char *model,
+        const char *head,
+        int (*count)(const char *model),
+        void (*get)(const char *model, int num, char *name)
+    );
     str GetRandomHeadSkin(const char *model);
 
     bool RoundStarted();

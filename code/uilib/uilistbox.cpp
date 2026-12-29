@@ -557,3 +557,25 @@ void UIListBox::setCurrentItem(int which)
         m_currentItem = which;
     }
 }
+
+int UIListBase::getHeaderHeight(void)
+{
+    return 0;
+}
+
+bool UIListBase::GetPadPoint(UIPoint2D& point)
+{
+    const int   header = getHeaderHeight();
+    const float height = m_font->getHeight(getVirtualScale());
+    const int   top    = m_vertscroll ? m_vertscroll->getTopItem() : 0;
+    const int   row    = m_currentItem > top ? m_currentItem - 1 - top : 0;
+    float       y      = header + (row + 0.5f) * height;
+
+    if (y > m_frame.size.height - 1) {
+        y = m_frame.size.height - 1;
+    }
+
+    point.x = m_screenframe.pos.x + m_frame.size.width / 2;
+    point.y = m_screenframe.pos.y + y;
+    return true;
+}

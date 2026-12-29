@@ -543,3 +543,15 @@ void UISlider::setStep(float value)
 {
     m_stepsize = value;
 }
+
+bool UISlider::GetPadPoint(UIPoint2D& point)
+{
+    const float range = m_maxvalue - m_minvalue;
+    float       at    = range ? (m_value - m_minvalue) / range : 0;
+
+    at = Q_clamp_float(at, 0, 1);
+
+    point.x = m_maxx > m_minx ? m_minx + at * (m_maxx - m_minx) : m_screenframe.pos.x + m_frame.size.width / 2;
+    point.y = m_screenframe.pos.y + m_frame.size.height / 2;
+    return true;
+}

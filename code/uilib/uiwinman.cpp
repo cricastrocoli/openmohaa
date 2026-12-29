@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "ui_local.h"
+#include "uipadnav.h"
 
 Event W_MouseExited
 (
@@ -976,6 +977,210 @@ void UIWindowManager::RemoveAllDialogBoxes(void)
             pDlg->ProcessEvent(UIFloatingWindow::W_ClosePressed);
         }
     }
+}
+
+//
+// Added in OPM (Android and Steam Deck port)
+//  The D-pad in menus: it takes the pointer from one control to the next, so that what a menu
+//  does with a mouse (highlights, pictures that change, clicks) works the same. These menus were
+//  made for a mouse: most have no order for their controls.
+//
+
+struct padcontrol_t {
+    UIWidget *wid;
+    UIPoint2D point;
+};
+
+static void FindPadControls(UIWidget *wid, UIWindowManager *man, Container<padcontrol_t>& list)
+{
+    padcontrol_t control;
+
+    if (!wid->getShow() || wid->IsDying()) {
+        return;
+    }
+
+    control.wid = wid;
+    if (wid->isEnabled() && wid->GetPadPoint(control.point)) {
+        // Only what a click there would reach: not under something else, nor cut off
+        UIWidget *at = NULL;
+        for (int i = man->NumPadChildren(); i > 0 && !at; i--) {
+            at = man->PadChild(i)->FindResponder(control.point);
+        }
+        for (; at && at != wid; at = at->getParent()) {}
+        if (at) {
+            list.AddObject(control);
+        }
+    }
+
+    for (UIWidget *child = wid->getFirstChild(); child; child = wid->getNextChild(child)) {
+        FindPadControls(child, man, list);
+    }
+}
+
+int UIWindowManager::NumPadChildren(void)
+{
+    return m_children.NumObjects();
+}
+
+UIWidget *UIWindowManager::PadChild(int i)
+{
+    return m_children.ObjectAt(i);
+}
+
+// Whether a pulldown's list is open (it stays open while the button is held), and where its title is.
+bool UIWindowManager::PadPulldownOpen(UIPoint2D& title)
+{
+    UIWidget *first = getFirstResponder();
+
+    if (!first || !first->isSubclassOf(UIPulldownMenu) || !((UIPulldownMenu *)first)->IsOpen()) {
+        return false;
+    }
+
+    return first->GetPadPoint(title);
+}
+
+// A press of the D-pad with the pointer at pos: true if it was used, pos then being where the
+// pointer goes. False when there is nothing for it here (it's an arrow key, then).
+bool UIWindowManager::PadMove(int dx, int dy, UIPoint2D& pos)
+{
+    Container<padcontrol_t> list;
+    padcontrol_t            control;
+    UIPoint2D               title;
+    int                     current = -1;
+    const int               key     = dx > 0 ? K_RIGHTARROW : dx < 0 ? K_LEFTARROW : dy > 0 ? K_DOWNARROW : K_UPARROW;
+
+    // Picking a key for a command: whatever is pressed is the key
+    if (m_bindactive) {
+        return false;
+    }
+
+    if (PadPulldownOpen(title)) {
+        if (dy) {
+            ((UIPulldownMenu *)getFirstResponder())->PadMoveItem(dy, pos);
+        }
+        return true;
+    }
+
+    for (int i = 1; i <= m_children.NumObjects(); i++) {
+        if (DialogExists() && !m_children.ObjectAt(i)->isSubclassOf(UIDialog)) {
+            continue;
+        }
+        FindPadControls(m_children.ObjectAt(i), this, list);
+    }
+
+    const int num = list.NumObjects();
+    if (!num) {
+        return false;
+    }
+
+    // Which one the pointer is on
+    for (UIWidget *at = getResponder(pos); at && current == -1; at = at->getParent()) {
+        for (int i = 1; i <= num; i++) {
+            if (list.ObjectAt(i).wid == at) {
+                current = i - 1;
+                break;
+            }
+        }
+    }
+
+    if (current != -1) {
+        control = list.ObjectAt(current + 1);
+
+        if (control.wid->isSubclassOf(UIListBase)) {
+            // Along the list, and out of it at its ends
+            UIListBase *lb = (UIListBase *)control.wid;
+            const int   item = lb->getCurrentItem();
+
+            if (lb->getNumItems() > 0 && ((dy > 0 && item < lb->getNumItems()) || (dy < 0 && item > 1))) {
+                control.wid->KeyEvent(key, uid.time);
+                lb->GetPadPoint(pos);
+                return true;
+            }
+        } else if (dx && (control.wid->isSubclassOf(UISlider) || control.wid->isSubclassOf(UIList))) {
+            control.wid->KeyEvent(key, uid.time);
+            control.wid->GetPadPoint(pos);
+            return true;
+        }
+    }
+
+    padrect_t *rects = new padrect_t[num];
+    for (int i = 0; i < num; i++) {
+        const padcontrol_t& c = list.ObjectAt(i + 1);
+        const UIRect2D&     r = c.wid->m_clippedframe;
+
+        rects[i] = {r.pos.x, r.pos.y, r.size.width, r.size.height};
+        if (c.wid->isSubclassOf(UIPulldownMenu)) {
+            // The widget is as wide as what it's in: only its title counts
+            rects[i].w = (c.point.x - r.pos.x) * 2;
+        }
+    }
+
+    padrect_t from = {pos.x, pos.y, 0, 0};
+    if (current != -1) {
+        from = rects[current];
+    }
+
+    int next = UI_PadPick(rects, num, current, from, dx, dy);
+
+    if (current != -1 && dy) {
+        // The list of keys: scroll it before leaving it
+        UIWidget *keys = list.ObjectAt(current + 1).wid->getParent();
+        if (keys && keys->isSubclassOf(UIFakkBindList) && (next == -1 || list.ObjectAt(next + 1).wid->getParent() != keys)
+            && ((UIFakkBindList *)keys)->PadScroll(dy)) {
+            next = current;
+        }
+    } else if (current == -1 && next == -1) {
+        // The pointer is on nothing, with nothing that way: the closest one
+        float best = 0;
+        for (int i = 0; i < num; i++) {
+            const UIPoint2D& p = list.ObjectAt(i + 1).point;
+            const float      d = (p.x - pos.x) * (p.x - pos.x) + (p.y - pos.y) * (p.y - pos.y);
+            if (next == -1 || d < best) {
+                next = i;
+                best = d;
+            }
+        }
+    }
+
+    delete[] rects;
+
+    if (next != -1 && next != current) {
+        control = list.ObjectAt(next + 1);
+        if (control.wid->isSubclassOf(UIListBase) && ((UIListBase *)control.wid)->getCurrentItem() < 1) {
+            control.wid->KeyEvent(K_HOME, uid.time);
+        }
+        if (control.wid->getParent()->isSubclassOf(UIFakkBindList)) {
+            // Shown as the one picked, as a click does
+            ((UIFakkBindList *)control.wid->getParent())->SetActiveRow(control.wid);
+        }
+        control.wid->GetPadPoint(pos);
+    }
+
+    return true;
+}
+
+// For the controller's code (android_input.cpp): UIWindowManager::PadMove and PadPulldownOpen.
+extern "C" int UI_PadMove(int dx, int dy, int *x, int *y)
+{
+    UIPoint2D  pos((float)*x, (float)*y);
+    const bool used = uWinMan.PadMove(dx, dy, pos);
+
+    *x = (int)pos.x;
+    *y = (int)pos.y;
+    return used;
+}
+
+extern "C" int UI_PadPulldownOpen(int *x, int *y)
+{
+    UIPoint2D title;
+
+    if (!uWinMan.PadPulldownOpen(title)) {
+        return 0;
+    }
+
+    *x = (int)title.x;
+    *y = (int)title.y;
+    return 1;
 }
 
 void UIWindowManager::refreshCursor()

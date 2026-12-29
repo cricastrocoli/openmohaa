@@ -60,6 +60,7 @@ public:
     void     PlayEnterSound(void);
     qboolean SetActiveRow(UIWidget *w);
     void     Realign(void) override;
+    bool     PadScroll(int rows); // Added in OPM
 };
 
 class UIFakkBindListLabel : public UILabel

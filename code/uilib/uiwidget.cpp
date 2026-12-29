@@ -2669,3 +2669,14 @@ void UIWidgetContainer::SetLastActiveWidgetOrderNum(void)
 
     SetActiveWidgetOrderNum(m_currentwidnum);
 }
+
+bool UIWidget::GetPadPoint(UIPoint2D& point)
+{
+    if (!isSubclassOf(UIButtonBase) && !isSubclassOf(UICheckBox) && !isSubclassOf(UIField)) {
+        return false;
+    }
+
+    point.x = m_clippedframe.pos.x + m_clippedframe.size.width / 2;
+    point.y = m_clippedframe.pos.y + m_clippedframe.size.height / 2;
+    return true;
+}

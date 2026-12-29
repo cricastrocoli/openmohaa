@@ -10761,6 +10761,18 @@ qboolean Actor::setModel(void)
             name = "weapon|" + Director.GetString(m_csLoadOut) + "|";
         }
 
+        // Added in OPM
+        //  A saved game (or a mission following another) keeps the head picked for each soldier.
+        //  If it came from a mod that is gone, no head would be drawn: pick another
+        if (m_csHeadModel != STRING_EMPTY
+            && !level.HasHead(model, Director.GetString(m_csHeadModel), gi.NumHeadModels, gi.GetHeadModel)) {
+            m_csHeadModel = STRING_EMPTY;
+        }
+        if (m_csHeadSkin != STRING_EMPTY
+            && !level.HasHead(model, Director.GetString(m_csHeadSkin), gi.NumHeadSkins, gi.GetHeadSkin)) {
+            m_csHeadSkin = STRING_EMPTY;
+        }
+
         if (m_csHeadModel == STRING_EMPTY) {
             m_csHeadModel = Director.AddString(level.GetRandomHeadModel(model));
         }

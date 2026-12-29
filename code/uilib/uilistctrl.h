@@ -83,7 +83,7 @@ protected:
     static int StringNumberCompareFunction(const UIListCtrlItem *i1, const UIListCtrlItem *i2, int columnname);
     static int QsortCompare(const void *e1, const void *e2);
     void       Draw(void) override;
-    int        getHeaderHeight(void);
+    int        getHeaderHeight(void) override;
     void       MousePressed(Event *ev);
     void       MouseDragged(Event *ev);
     void       MouseReleased(Event *ev);

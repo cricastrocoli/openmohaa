@@ -88,6 +88,11 @@ public:
     void              DeactiveFloatingWindows(void);
     bool              DialogExists(void);
     void              RemoveAllDialogBoxes(void);
+    // Added in OPM: the D-pad in menus (see the definitions)
+    bool              PadMove(int dx, int dy, UIPoint2D& pos);
+    bool              PadPulldownOpen(UIPoint2D& title);
+    int               NumPadChildren(void);
+    UIWidget         *PadChild(int i);
 
 private:
     // Added in OPM

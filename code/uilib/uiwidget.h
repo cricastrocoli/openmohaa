@@ -365,6 +365,9 @@ public:
     // Added in OPM: draws and lays out this widget at a fixed scale (text, title bar, buttons)
     // rather than the interface's, e.g. a dialog matching the menus' size.
     void          setScale(float sx, float sy);
+    // Added in OPM: where a D-pad puts the pointer on this widget, in screen pixels; false if
+    // it's one the D-pad skips (labels, windows, scroll bars...)
+    virtual bool  GetPadPoint(UIPoint2D& point);
 };
 
 class UIWidgetContainer : public UIWidget

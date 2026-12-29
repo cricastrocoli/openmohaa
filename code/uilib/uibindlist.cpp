@@ -764,6 +764,20 @@ void UIFakkBindList::Realign(void)
     RepositionBindWidgets();
 }
 
+bool UIFakkBindList::PadScroll(int rows)
+{
+    const int top = m_scroll->getTopItem();
+
+    m_scroll->AttemptScrollTo(top + rows);
+    if (m_scroll->getTopItem() == top) {
+        return false;
+    }
+
+    // The pointer stays, over the row that came under it
+    m_activerow += m_scroll->getTopItem() - top;
+    return true;
+}
+
 void UIFakkBindList::setBind(bind_t *b)
 {
     m_bind = b;

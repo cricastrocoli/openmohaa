@@ -87,4 +87,5 @@ public:
     void     setType(slidertype_t type);
     void     setRange(float min, float max);
     void     setStep(float value);
+    bool     GetPadPoint(UIPoint2D& point) override; // Added in OPM: on the thumb
 };

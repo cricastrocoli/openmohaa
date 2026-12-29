@@ -94,4 +94,8 @@ public:
     void setSelectedPulldownShader(const char *title, UIReggedMaterial *mat);
     void Realign(void) override;
     void Draw(void) override;
+    // Added in OPM: on the first title; and among the open list's items (dy: -1 or 1)
+    bool GetPadPoint(UIPoint2D& point) override;
+    bool IsOpen(void);
+    bool PadMoveItem(int dy, UIPoint2D& point);
 };

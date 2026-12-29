@@ -50,6 +50,9 @@ public:
     virtual void  DeleteItem(int which);
     UIVertScroll *GetScrollBar(void);
     void          SetUseScrollBar(qboolean bUse);
+    // Added in OPM: on the selected item
+    bool          GetPadPoint(UIPoint2D& point) override;
+    virtual int   getHeaderHeight(void);
 };
 typedef class UIListBase UIListBase;
 

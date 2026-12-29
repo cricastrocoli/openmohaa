@@ -423,3 +423,48 @@ void UIPulldownMenu::Draw(void)
         atx += width;
     }
 }
+
+bool UIPulldownMenu::GetPadPoint(UIPoint2D& point)
+{
+    if (!m_desc.NumObjects()) {
+        return false;
+    }
+
+    // As MouseDragged looks for them
+    point.x = m_screenframe.pos.x + m_vVirtualScale[0] * (2 + getDescWidth(m_desc.ObjectAt(1)) / 2);
+    point.y = m_screenframe.pos.y + m_frame.size.height / 2;
+    return true;
+}
+
+bool UIPulldownMenu::IsOpen(void)
+{
+    return m_submenu != -1 && m_submenuptr && uWinMan.getFirstResponder() == this;
+}
+
+bool UIPulldownMenu::PadMoveItem(int dy, UIPoint2D& point)
+{
+    UIPopupMenu *menu = m_submenuptr;
+    const int    num  = menu->m_describe->NumObjects();
+    int          item = menu->m_selected;
+
+    if (item < 1 || item > num) {
+        item = dy > 0 ? 0 : num + 1;
+    }
+
+    do {
+        item += dy;
+        if (item < 1 || item > num) {
+            return false;
+        }
+    } while (menu->m_describe->ObjectAt(item)->type == UIP_SEPARATOR);
+
+    float y = menu->getVirtualScale()[1] * 4.0f;
+    for (int i = 1; i < item; i++) {
+        y += menu->getDescribeHeight(menu->m_describe->ObjectAt(i));
+    }
+    y += menu->getDescribeHeight(menu->m_describe->ObjectAt(item)) / 2;
+
+    point.x = menu->m_screenframe.pos.x + menu->m_frame.size.width / 2;
+    point.y = menu->m_screenframe.pos.y + y;
+    return true;
+}

@@ -2253,6 +2253,36 @@ str Level::GetRandomHeadModel(const char *model)
     return s;
 }
 
+/*
+===============
+Level::HasHead
+
+Added in OPM
+Whether the model has the head model or head skin (count and get tell which: gi.NumHeadModels
+and gi.GetHeadModel, or the skins' ones). A model that lists none has them all, and a name inside
+a longer one counts too, as the list leaves those out (see TIKI_ParseCase).
+===============
+*/
+bool Level::HasHead(
+    const char *model,
+    const char *head,
+    int (*count)(const char *model),
+    void (*get)(const char *model, int num, char *name)
+)
+{
+    char      s[MAX_STRING_TOKENS];
+    const int num = count(model);
+
+    for (int i = 0; i < num; i++) {
+        get(model, i, s);
+        if (Q_stristr(s, head)) {
+            return true;
+        }
+    }
+
+    return num == 0;
+}
+
 str Level::GetRandomHeadSkin(const char *model)
 {
     char s[MAX_STRING_TOKENS];
